@@ -8,8 +8,6 @@ import { createSecurityMiddleware, enforceApprovedOrigin } from './middleware/se
 import { createAccessRequestRouter } from './routes/accessRequest.js';
 import { createEmailSender } from './services/emailService.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 export function createApp(options = {}) {
   const cfg = options.cfg || getConfig();
@@ -40,8 +38,10 @@ export function createApp(options = {}) {
   app.use('/api', createAccessRequestRouter({ cfg, sendEmail, accessRequestLimiter }));
 
   // Serve built client assets locally/on Node host when not running on Netlify CDN
-  const clientDistPath = path.resolve(__dirname, '../../client/dist');
-  if (process.env.NETLIFY !== 'true' && fs.existsSync(clientDistPath)) {
+  const clientDistPath = process.env.NETLIFY !== 'true' && !process.env.AWS_LAMBDA_FUNCTION_NAME && import.meta.url
+    ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist')
+    : null;
+  if (clientDistPath && fs.existsSync(clientDistPath)) {
     app.use(express.static(clientDistPath));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api')) {
