@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 import { Resend } from 'resend';
 import { validateEmailServiceConfig } from '../config/env.js';
-import { buildAdminEmail, buildEmployeeConfirmationEmail } from './emailTemplates.js';
+import { buildAdminEmail } from './emailTemplates.js';
 
 export function createEmailSender(cfg, customSendFn = null) {
   if (typeof customSendFn === 'function') {
@@ -73,25 +73,9 @@ export async function dispatchAccessRequestEmails({ cfg, requestRecord, sendEmai
     text: adminTemplate.text,
   });
 
-  let acknowledgementEmailSent = false;
-  try {
-    const employeeTemplate = buildEmployeeConfirmationEmail(requestRecord);
-    await sendEmail({
-      to: requestRecord.companyEmail,
-      subject: employeeTemplate.subject,
-      html: employeeTemplate.html,
-      text: employeeTemplate.text,
-    });
-    acknowledgementEmailSent = true;
-  } catch (ackError) {
-    // Do not fail the accepted request if employee confirmation delivery encounters a transient error
-    console.warn(
-      `[portal] Acknowledgement email failed for Request ID ${requestRecord.requestId}: ${ackError.code || 'SEND_ERROR'}`
-    );
-  }
 
   return {
     adminEmailSent: true,
-    acknowledgementEmailSent,
+    acknowledgementEmailSent: false,
   };
 }
