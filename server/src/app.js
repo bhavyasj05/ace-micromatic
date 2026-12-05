@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { getConfig } from './config/env.js';
 import { createAccessRequestLimiter, createGeneralApiLimiter } from './middleware/rateLimiter.js';
@@ -38,9 +37,14 @@ export function createApp(options = {}) {
   app.use('/api', createAccessRequestRouter({ cfg, sendEmail, accessRequestLimiter }));
 
   // Serve built client assets locally/on Node host when not running on Netlify CDN
-  const clientDistPath = process.env.NETLIFY !== 'true' && !process.env.AWS_LAMBDA_FUNCTION_NAME && import.meta.url
-    ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist')
-    : null;
+  let clientDistPath = null;
+  if (process.env.NETLIFY !== 'true' && !process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    const workingDirectory = process.cwd();
+    const projectRoot = path.basename(workingDirectory) === 'server'
+      ? path.resolve(workingDirectory, '..')
+      : workingDirectory;
+    clientDistPath = path.join(projectRoot, 'client', 'dist');
+  }
   if (clientDistPath && fs.existsSync(clientDistPath)) {
     app.use(express.static(clientDistPath));
     app.get('*', (req, res, next) => {
