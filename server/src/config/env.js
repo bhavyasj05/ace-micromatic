@@ -1,12 +1,17 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
-// Netlify injects environment variables; local dotenv files are not needed there.
-if (process.env.NETLIFY !== 'true' && !process.env.AWS_LAMBDA_FUNCTION_NAME && import.meta.url) {
-  const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
-  dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: false });
+// The Netlify function receives environment variables from the platform.
+// Resolve local .env files relative to the working directory instead of
+// import.meta.url, which is undefined when esbuild bundles to CommonJS.
+if (process.env.NETLIFY !== 'true' && !process.env.AWS_LAMBDA_FUNCTION_NAME) {
+  const workingDirectory = process.cwd();
+  const projectRoot = path.basename(workingDirectory) === 'server'
+    ? path.resolve(workingDirectory, '..')
+    : workingDirectory;
+
+  dotenv.config({ path: path.join(projectRoot, '.env') });
+  dotenv.config({ path: path.join(projectRoot, 'server', '.env'), override: false });
 }
 
 function parseCommaList(raw, fallback = []) {
