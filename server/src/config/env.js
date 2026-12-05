@@ -2,13 +2,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const rootEnvPath = path.resolve(__dirname, '../../../.env');
-const serverEnvPath = path.resolve(__dirname, '../../.env');
-
-dotenv.config({ path: rootEnvPath });
-dotenv.config({ path: serverEnvPath, override: false });
+// Netlify injects environment variables; local dotenv files are not needed there.
+if (process.env.NETLIFY !== 'true' && !process.env.AWS_LAMBDA_FUNCTION_NAME && import.meta.url) {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+  dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: false });
+}
 
 function parseCommaList(raw, fallback = []) {
   if (!raw || typeof raw !== 'string') {
